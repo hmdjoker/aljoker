@@ -176,6 +176,36 @@ svg { width: 20px; height: 20px; flex: none; }
 .notice.error { background: var(--danger-soft); color: var(--danger); }
 .notice.warn { background: var(--warn-soft); color: var(--warn); }
 
+/* ---------- "Open on your phone" (shown on the computer) ---------- */
+.phone-card {
+  margin-top: 14px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.phone-card summary {
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer;
+  font-weight: 650; list-style: none;
+}
+.phone-card summary::-webkit-details-marker { display: none; }
+.phone-card summary::after {
+  content: ""; margin-left: auto; width: 8px; height: 8px; border: solid var(--muted);
+  border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s;
+}
+.phone-card[open] summary::after { transform: rotate(-135deg); }
+.phone-card summary svg { color: var(--primary); }
+.phone-body { display: flex; gap: 16px; align-items: flex-start; padding: 0 16px 16px; }
+.phone-body img { flex: none; width: 140px; height: 140px; padding: 6px; border-radius: 12px; background: #fff; }
+.phone-text { min-width: 0; font-size: 14px; color: var(--muted); }
+.phone-text p { margin: 0 0 10px; }
+.phone-urls { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.phone-urls button {
+  width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border);
+  background: var(--surface-2); font: 600 15px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.phone-urls button.active { border-color: var(--primary); color: var(--primary); }
+.phone-tip { padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); }
+@media (max-width: 480px) { .phone-body { flex-direction: column; align-items: center; } }
+
 /* ---------- Cards ---------- */
 .card {
   margin-top: 20px; background: var(--surface); border: 1px solid var(--border);
