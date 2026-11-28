@@ -50,7 +50,7 @@ You need:
 | | Setup (once) | Start |
 |---|---|---|
 | **Windows** | Double-click `setup.bat` | Double-click `start.bat` |
-| **macOS / Linux** | `./setup.sh` | `./start.sh` |
+| **macOS / Linux** | `sh setup.sh` | `./start.sh` |
 
 On Windows, `setup.bat` installs a bundled copy of ffmpeg for you if you don't have one.
 
