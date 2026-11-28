@@ -376,7 +376,23 @@ def status():
     return jsonify(ffmpeg=bool(FFMPEG), js_runtimes=JS_RUNTIMES,
                    yt_dlp=yt_dlp.version.__version__,
                    video_containers=VIDEO_CONTAINERS, audio_formats=AUDIO_FORMATS,
-                   audio_bitrates=AUDIO_BITRATES)
+                   audio_bitrates=AUDIO_BITRATES, phone_urls=PHONE_URLS,
+                   windows=sys.platform == "win32")
+
+
+@app.get("/qr/<int:index>.svg")
+def phone_qr(index: int):
+    """QR code of one of the phone addresses, shown on the computer's screen."""
+    if not 0 <= index < len(PHONE_URLS):
+        abort(404)
+    try:
+        import qrcode
+        import qrcode.image.svg
+    except ImportError:
+        abort(404)
+    img = qrcode.make(PHONE_URLS[index], image_factory=qrcode.image.svg.SvgPathImage, border=2)
+    return img.to_string(encoding="unicode"), 200, {"Content-Type": "image/svg+xml",
+                                                   "Cache-Control": "no-cache"}
 
 
 @app.post("/api/info")
@@ -491,33 +507,54 @@ def get_file(job_id: str):
 # --------------------------------------------------------------------------- #
 # Startup
 # --------------------------------------------------------------------------- #
-def lan_ip() -> str | None:
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+def lan_ips() -> list[str]:
+    """This computer's IPv4 addresses, the one used for the internet (usually Wi-Fi) first.
+
+    PCs often have extra virtual adapters (WSL, Hyper-V, VirtualBox, VPNs) whose
+    addresses a phone can't reach, so we list every candidate."""
+    found = []
+    for target in ("8.8.8.8", "10.255.255.255"):  # UDP connect sends no packets
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect((target, 80))
+            found.append(s.getsockname()[0])
+        except OSError:
+            pass
+        finally:
+            s.close()
     try:
-        s.connect(("10.255.255.255", 1))  # no packet is sent; just picks the LAN interface
-        return s.getsockname()[0]
+        found += [i[4][0] for i in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
     except OSError:
-        return None
-    finally:
-        s.close()
+        pass
+    ips: list[str] = []
+    for ip in found:
+        if ip not in ips and not ip.startswith(("127.", "169.254.", "0.")):
+            ips.append(ip)
+    return ips
+
+
+PHONE_URLS: list[str] = []  # filled in at startup
 
 
 def print_banner(host: str, port: int) -> None:
-    ip = lan_ip()
     print("\n  Aljoker Downloader is running\n")
     print(f"   On this device:  http://127.0.0.1:{port}")
-    if host in ("0.0.0.0", "::") and ip:
-        url = f"http://{ip}:{port}"
-        print(f"   On your phone:   {url}   (same Wi-Fi)")
+    if PHONE_URLS:
+        print(f"   On your phone:   {PHONE_URLS[0]}   (same Wi-Fi)")
+        for url in PHONE_URLS[1:]:
+            print(f"   ...or try:       {url}")
         try:
             import qrcode  # optional
 
             qr = qrcode.QRCode(border=1)
-            qr.add_data(url)
+            qr.add_data(PHONE_URLS[0])
             print("\n   Scan with your phone camera:")
             qr.print_ascii(invert=True)
         except Exception:
             pass
+        if sys.platform == "win32":
+            print("   Phone can't connect? Run  fix-phone-access.bat  once (it allows the app through")
+            print("   the Windows firewall), then reload the page on your phone.")
     print(f"\n   ffmpeg: {'found' if FFMPEG else 'NOT FOUND - only basic formats available'}")
     print(f"   JS runtime: {', '.join(JS_RUNTIMES) if JS_RUNTIMES else 'none (install node or deno for full YouTube support)'}")
     print(f"   yt-dlp: {yt_dlp.version.__version__}")
@@ -532,6 +569,8 @@ def main() -> None:
     a = parser.parse_args()
 
     DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    if a.host in ("0.0.0.0", "::"):
+        PHONE_URLS[:] = [f"http://{ip}:{a.port}" for ip in lan_ips()]
     threading.Thread(target=cleanup_loop, daemon=True).start()
     print_banner(a.host, a.port)
     try:

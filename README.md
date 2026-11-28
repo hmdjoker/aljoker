@@ -54,9 +54,9 @@ You need:
 
 On Windows, `setup.bat` installs a bundled copy of ffmpeg for you if you don't have one.
 
-When the server starts, it prints an address such as `http://192.168.1.20:5000` and a **QR code**. Scan the code with your phone camera, or type the address into the phone's browser.
+When the server starts, it prints an address such as `http://192.168.1.20:5000` and a **QR code**. Open `http://127.0.0.1:5000` on the computer and the page shows the same QR code. Scan it with your phone camera, or type the address into the phone's browser.
 
-> **Windows:** the first time you start it, Windows asks whether to let Python through the firewall. Choose **Private networks**, or your phone won't be able to connect.
+> **Windows: if the page opens on the computer but not on the phone,** the Windows Firewall is blocking it. Double-click **`fix-phone-access.bat`** once and allow it to make changes. It removes any rule that blocks Python and lets devices on your home network open the app. Then reload the page on your phone.
 
 On iPhone, Safari saves files to **Files → Downloads**. To keep a video in Photos, open it in Files, tap Share, then **Save Video**.
 
@@ -68,7 +68,7 @@ On iPhone, Safari saves files to **Files → Downloads**. To keep a video in Pho
 |---|---|
 | Downloads suddenly fail or only low qualities show up | YouTube changes often. Update yt-dlp with `pip install -U yt-dlp yt-dlp-ejs`. Run it in `.venv` if you used `setup.sh`/`setup.bat`: `.venv/bin/pip …` or `.venv\Scripts\pip …`. |
 | "Sign in to confirm you're not a bot" | YouTube is rate-limiting your network. Wait a while and try again. |
-| The phone can't open the address | Check that both devices are on the same Wi-Fi, allow Python in the firewall, and make sure you typed `http://`, not `https://`. |
+| The page opens on the computer but not on the phone | On Windows, run `fix-phone-access.bat` once. If the server lists more than one address, try each one: addresses from WSL, Hyper-V or a VPN don't work from a phone. Also check that the phone is on the same Wi-Fi (not a guest network or mobile data) and that you typed `http://`, not `https://`. |
 | Only 360p shows and there's no MP3 option | ffmpeg isn't installed. The footer of the page shows what the server found. |
 | Downloads stop when the Termux screen is off | `start.sh` already keeps the phone awake with a wake lock. Also turn off battery optimisation for Termux in Android settings. |
 

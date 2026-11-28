@@ -13,6 +13,7 @@
     download: $("downloadBtn"), downloadText: $("downloadText"),
     downloads: $("downloads"), jobList: $("jobList"), autoSave: $("autoSave"),
     status: $("serverStatus"), theme: $("themeBtn"), jobTpl: $("jobTpl"),
+    phoneCard: $("phoneCard"), phoneQr: $("phoneQr"), phoneUrls: $("phoneUrls"), phoneTip: $("phoneTip"),
   };
 
   const store = {
@@ -116,9 +117,36 @@
       if (!s.js_runtimes.length) warns.push("No JavaScript runtime (node or deno) found on the server — YouTube may only offer a few formats.");
       els.warn.hidden = !warns.length;
       els.warn.querySelector("span").textContent = warns.join(" ");
+      renderPhoneCard(s);
     } catch {
       els.status.innerHTML = '<span class="dot bad"></span>Can’t reach the server. Is it still running?';
     }
+  }
+
+  // ---------- "open on your phone" card (only on the computer running the server) ----------
+  function renderPhoneCard(s) {
+    const onServer = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(location.hostname);
+    const urls = s.phone_urls || [];
+    els.phoneCard.hidden = !onServer || !urls.length;
+    if (els.phoneCard.hidden) return;
+    els.phoneTip.hidden = !s.windows;
+    const select = (i) => {
+      els.phoneQr.src = `/qr/${i}.svg`;
+      els.phoneUrls.querySelectorAll("button").forEach((b, j) => b.classList.toggle("active", i === j));
+    };
+    els.phoneUrls.replaceChildren(...urls.map((u, i) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = u;
+      b.title = i ? "Try this address if the first one doesn't load" : "Most likely address";
+      b.addEventListener("click", () => select(i));
+      li.append(b);
+      return li;
+    }));
+    els.phoneQr.onload = () => { els.phoneQr.hidden = false; };
+    els.phoneQr.onerror = () => { els.phoneQr.hidden = true; };
+    select(0);
   }
 
   // ---------- fetch video info ----------
